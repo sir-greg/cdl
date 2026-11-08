@@ -13,6 +13,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 add_library(cdl
     src/tensor.c
+    src/tensor_math.c
+    src/aux_tensor.c
 )
 
 target_include_directories(cdl PUBLIC include)

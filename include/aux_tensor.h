@@ -1,0 +1,31 @@
+#pragma once
+
+#include <stdbool.h>
+
+
+typedef struct AuxTensor {
+  float *data;
+  unsigned *shape;
+  unsigned *stride;
+} AuxTensor;
+
+float *elementOf(AuxTensor *tensor, unsigned i, unsigned j);
+unsigned SizeofAuxTensor(AuxTensor* tensor);
+void Zerofy(AuxTensor* tensor);
+void _print(AuxTensor* tensor);
+
+void InPlaceAddition(AuxTensor *dst, AuxTensor *add);
+void InPlaceSubtraction(AuxTensor *dst, AuxTensor *add);
+void InPlaceMultiplyScalar(AuxTensor *dst, AuxTensor *mul);
+void InPlacePower(AuxTensor *dst, AuxTensor *power, AuxTensor *input);
+
+void InPlaceAdditionBroadcast(AuxTensor *dst, AuxTensor *add);
+void InPlaceSubtractionBroadCast(AuxTensor *dst, AuxTensor *add);
+
+void InPlaceSum(AuxTensor *dst, AuxTensor *src, int axis);
+
+void InPlaceMultiply(AuxTensor *dst, AuxTensor *firstAuxTensor,
+                     AuxTensor *secondAuxTensor);
+
+void InPlaceReLU(AuxTensor* dst, AuxTensor* src);
+void InPlaceSoftmax(AuxTensor* dst, AuxTensor* src, int axis);
