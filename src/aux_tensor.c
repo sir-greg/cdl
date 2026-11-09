@@ -91,12 +91,6 @@ void InPlacePower(AuxTensor *dst, AuxTensor *power, AuxTensor *input) {
 
 void InPlaceMultiply(AuxTensor *dst, AuxTensor *firstAuxTensor,
                      AuxTensor *secondAuxTensor) {
-    printf("dst:\n");
-    _print(dst);
-    printf("first:\n");
-    _print(firstAuxTensor);
-    printf("second:\n");
-    _print(secondAuxTensor);
   for (int i = 0; i < firstAuxTensor->shape[0]; ++i) {
     for (int j = 0; j < secondAuxTensor->shape[1]; ++j) {
       for (int k = 0; k < firstAuxTensor->shape[1]; ++k) {
