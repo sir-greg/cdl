@@ -1,3 +1,4 @@
+#include "tensor_basic.h"
 #include <aux_tensor.h>
 #include <debug_utils.h>
 #include <stdio.h>
@@ -17,7 +18,7 @@ void strideOf(Tensor *tensor, unsigned stride[2]) {
 void print(Tensor *tensor) {
   fprintf(stdout, "value:\n");
   _print(VIEW_OF_TENSOR(tensor));
-  fprintf(stdout, "grad: [\n");
+  fprintf(stdout, "grad:\n");
   _print(GRAD_VIEW_OF_TENSOR(tensor));
 }
 
@@ -39,19 +40,15 @@ void FreeTensor(Tensor *tensor) {
 }
 
 void EmptyLike(Tensor *dst, Tensor *src) {
-  dst->data = (float *)malloc(SizeofTensor(src));
-  dst->grad = (float *)malloc(SizeofTensor(src));
-
-  dst->backward = NULL;
-  dst->backward_args = NULL;
-
-  memset(dst->grad, 0, SizeofTensor(src));
   memcpy(dst->shape, src->shape, sizeof(unsigned) * 2);
   memcpy(dst->stride, src->stride, sizeof(unsigned) * 2);
 
-  for (int i = 0; i < LenofTensor(dst); ++i) {
-    dst->grad[i] = 1.0;
-  }
+  dst->data = (float *)malloc(SizeofTensor(dst));
+  dst->grad = (float *)malloc(SizeofTensor(dst));
+  memset(dst->grad, 0, SizeofTensor(dst));
+
+  dst->backward = NULL;
+  dst->backward_args = NULL;
 
   dst->no_grad = src->no_grad;
 }
@@ -88,21 +85,16 @@ void CreateEmptyColumn(int length, Tensor *dst) {
 }
 
 void CreateEmptyTensor(unsigned shape[2], Tensor *tensor) {
-  tensor->data = (float *)malloc(shape[0] * shape[1] * sizeof(float));
-  tensor->grad = (float *)malloc(shape[0] * shape[1] * sizeof(float));
-
-  tensor->backward = NULL;
-  tensor->backward_args = NULL;
-
-  for (int i = 0; i < tensor->shape[0]; ++i) {
-    for (int j = 0; j < tensor->shape[1]; ++j) {
-      *elementOf(VIEW_OF_TENSOR(tensor), i, j) = 1;
-    }
-  }
-
   memcpy(tensor->shape, shape, sizeof(unsigned) * 2);
   tensor->stride[0] = shape[1];
   tensor->stride[1] = 1;
+
+  tensor->data = (float *)malloc(SizeofTensor(tensor));
+  tensor->grad = (float *)malloc(SizeofTensor(tensor));
+  memset(tensor->grad, 0, SizeofTensor(tensor));
+
+  tensor->backward = NULL;
+  tensor->backward_args = NULL;
 
   tensor->no_grad = false;
 }
@@ -123,3 +115,14 @@ void CreateTensor(unsigned shape[2], float *data, Tensor *dst) {
 }
 
 float Item(Tensor *tensor) { return *tensor->data; }
+
+void ZeroGrad(Tensor *tensor) { memset(tensor->grad, 0, SizeofTensor(tensor)); }
+
+void FillGrad(Tensor *tensor, float value) {
+  for (int i = 0; i < tensor->shape[0]; ++i) {
+    for (int j = 0; j < tensor->shape[1]; ++j) {
+      *elementOf(GRAD_VIEW_OF_TENSOR(tensor), i, j) = value;
+    }
+  }
+}
+

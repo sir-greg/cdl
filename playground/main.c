@@ -41,6 +41,12 @@ void _dfs_comp_top_sort(Tensor *t, Tensor **topsort, Tensor **sorted_tensors,
   ++*pos;
 }
 
+void ZeroGradTensors(Tensor **all_tensors) {
+  for (Tensor **t = all_tensors; *t; ++t) {
+    ZeroGrad(*t);
+  }
+}
+
 Tensor **Backward(Tensor *tensor, Tensor **rev_topsort, Tensor **all_tensors) {
   if (!rev_topsort) {
     unsigned sz = 0;
@@ -53,23 +59,32 @@ Tensor **Backward(Tensor *tensor, Tensor **rev_topsort, Tensor **all_tensors) {
     }
     qsort(all_tensors, sz, sizeof(Tensor *), _compareTensorPointers);
     rev_topsort = (Tensor **)malloc((sz + 1) * sizeof(Tensor *));
+
     bool *marked = (bool *)malloc(sz * sizeof(bool));
     memset(marked, 0, sz * sizeof(bool));
+
     unsigned pos = 0;
     _dfs_comp_top_sort(tensor, rev_topsort, all_tensors, marked, sz, &pos);
+    free(marked);
+
     for (int i = 0; i < pos / 2; ++i) {
       Tensor *tmp = rev_topsort[i];
       rev_topsort[i] = rev_topsort[pos - i - 1];
       rev_topsort[pos - i - 1] = tmp;
     }
+
     for (int i = 0; i < pos; ++i) {
       printf("%p\n", rev_topsort[i]);
     }
+
     rev_topsort[pos] = NULL;
   }
 
+  FillGrad(tensor, 1.0);
   for (Tensor **t = rev_topsort; *t; ++t) {
-    (*t)->backward(*t);
+    if ((*t)->backward) {
+      (*t)->backward(*t);
+    }
   }
 
   return rev_topsort;
@@ -95,7 +110,7 @@ int main() {
   InitFromSoftmax(&L, &z2, 0);
 
   Tensor Loss;
-  InitFromSum(&Loss, &L, 0);
+
 
   printf("&x = %p\n", &x);
   printf("&W1 = %p\n", &W1);
@@ -122,24 +137,24 @@ int main() {
   all_tensors[9] = NULL;
   Tensor **rev_top_sort = Backward(&Loss, NULL, all_tensors);
 
-  // printf("x\n");
-  // print(&x);
-  // printf("w1\n");
-  // print(&W1);
-  // printf("b1\n");
-  // print(&b1);
-  // printf("w2\n");
-  // print(&W2);
-  // printf("z1\n");
-  // print(&z1);
-  // printf("q\n");
-  // print(&q);
-  // printf("z2\n");
-  // print(&z2);
-  // printf("L\n");
-  // print(&L);
-  // printf("Loss\n");
-  // print(&Loss);
+  printf("x\n");
+  print(&x);
+  printf("w1\n");
+  print(&W1);
+  printf("b1\n");
+  print(&b1);
+  printf("w2\n");
+  print(&W2);
+  printf("z1\n");
+  print(&z1);
+  printf("q\n");
+  print(&q);
+  printf("z2\n");
+  print(&z2);
+  printf("L\n");
+  print(&L);
+  printf("Loss\n");
+  print(&Loss);
 
   FreeTensor(&W1);
   FreeTensor(&b1);

@@ -2,7 +2,6 @@
 
 #include <stdbool.h>
 
-
 typedef struct AuxTensor {
   float *data;
   unsigned *shape;
@@ -10,9 +9,9 @@ typedef struct AuxTensor {
 } AuxTensor;
 
 float *elementOf(AuxTensor *tensor, unsigned i, unsigned j);
-unsigned SizeofAuxTensor(AuxTensor* tensor);
-void Zerofy(AuxTensor* tensor);
-void _print(AuxTensor* tensor);
+unsigned SizeofAuxTensor(AuxTensor *tensor);
+void Zerofy(AuxTensor *tensor);
+void _print(AuxTensor *tensor);
 
 void InPlaceAddition(AuxTensor *dst, AuxTensor *add);
 void InPlaceSubtraction(AuxTensor *dst, AuxTensor *add);
@@ -26,6 +25,8 @@ void InPlaceSum(AuxTensor *dst, AuxTensor *src, int axis);
 
 void InPlaceMultiply(AuxTensor *dst, AuxTensor *firstAuxTensor,
                      AuxTensor *secondAuxTensor);
+void InPlaceAllocateSlice(AuxTensor *dst, unsigned shape[2], unsigned start[2],
+                          AuxTensor *src);
 
-void InPlaceReLU(AuxTensor* dst, AuxTensor* src);
-void InPlaceSoftmax(AuxTensor* dst, AuxTensor* src, int axis);
+void InPlaceReLU(AuxTensor *dst, AuxTensor *src);
+void InPlaceSoftmax(AuxTensor *dst, AuxTensor *src, int axis);

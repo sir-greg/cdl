@@ -1,11 +1,13 @@
 #include <aux_tensor.h>
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 #include <tensor_backward_args.h>
 #include <tensor_basic.h>
 #include <tensor_math.h>
 
 #define REM_ARG(field) (args->field = (field))
+#define REM_MEMCPY(field, size) (memcpy(args->field, field, size))
 
 #define REM_BACKWARD(tensor, func, ...)                                        \
   do {                                                                         \
@@ -48,6 +50,16 @@ void Sum(Tensor *dst, Tensor *arg, int axis) {
   InPlaceSum(VIEW_OF_TENSOR(dst), VIEW_OF_TENSOR(arg), axis);
 
   REM_BACKWARD(dst, Sum, REM_ARG(arg), REM_ARG(axis));
+}
+
+void AllocateSlice(Tensor *dst, unsigned shape[2], unsigned start[2],
+                   Tensor *src) {
+  Zerofy(VIEW_OF_TENSOR(dst));
+  InPlaceAllocateSlice(VIEW_OF_TENSOR(dst), shape, start, VIEW_OF_TENSOR(src));
+
+  REM_BACKWARD(dst, AllocateSlice, REM_ARG(src),
+               REM_MEMCPY(shape, sizeof(unsigned) * 2),
+               REM_MEMCPY(start, sizeof(unsigned) * 2));
 }
 
 void SumBackward(Tensor *tensor) {
@@ -109,7 +121,8 @@ void AffineBackward(Tensor *tensor) {
   InPlaceMultiply(GRAD_VIEW_OF_TENSOR(W), GRAD_VIEW_OF_TENSOR(tensor),
                   VIEW_OF_TENSOR_T(x));
 
-  InPlaceAddition(GRAD_VIEW_OF_TENSOR(b), GRAD_VIEW_OF_TENSOR(tensor));
+  if (b)
+    InPlaceAddition(GRAD_VIEW_OF_TENSOR(b), GRAD_VIEW_OF_TENSOR(tensor));
 }
 
 void ReLU(Tensor *dst, Tensor *x) {
@@ -162,6 +175,17 @@ void SoftmaxBackward(Tensor *tensor) {
   }
 }
 
+void AllocateSliceBackward(Tensor *tensor) {
+    AllocateSliceBackwardArgs* args = (AllocateSliceBackwardArgs*)(tensor->backward_args);
+    Tensor* src = args->src;
+    unsigned shape[2];
+    unsigned start[2];
+    memcpy(shape, args->shape, sizeof(unsigned) * 2);
+    memcpy(start, args->start, sizeof(unsigned) * 2);
+
+
+}
+
 void InitFromTanh(Tensor *dst, Tensor *input) {
   EmptyLike(dst, input);
   Tanh(dst, input);
@@ -195,7 +219,13 @@ void InitFromReLU(Tensor *dst, Tensor *x) {
   ReLU(dst, x);
 }
 
-void InitFromSoftmax(Tensor *dst, Tensor *input, int axis) {
-  EmptyLike(dst, input);
-  Softmax(dst, input, axis);
+void InitFromSoftmax(Tensor *dst, Tensor *x, int axis) {
+  EmptyLike(dst, x);
+  Softmax(dst, x, axis);
+}
+
+void InitFromAllocateSlice(Tensor *dst, unsigned shape[2], unsigned start[2],
+                           Tensor *src) {
+  CreateEmptyTensor(shape, dst);
+  AllocateSlice(dst, shape, start, src);
 }

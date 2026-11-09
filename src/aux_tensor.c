@@ -17,7 +17,7 @@ unsigned SizeofAuxTensor(AuxTensor *tensor) {
 }
 
 void _print(AuxTensor *tensor) {
-  fprintf(stdout, "value: [\n");
+  fprintf(stdout, "[\n");
   for (size_t i = 0; i < tensor->shape[0]; ++i) {
     fprintf(stdout, "[");
     for (size_t j = 0; j < tensor->shape[1]; ++j) {
@@ -48,7 +48,7 @@ void InPlaceSubtraction(AuxTensor *dst, AuxTensor *add) {
 }
 
 void InPlaceAdditionBroadcast(AuxTensor *dst, AuxTensor *add) {
-  if (dst->shape[0] == 1) {
+  if (add->shape[0] == 1) {
     for (int i = 0; i < dst->shape[0]; ++i) {
       for (int j = 0; j < dst->shape[1]; ++j) {
         *elementOf(dst, i, j) += *elementOf(add, 0, j);
@@ -145,11 +145,11 @@ void InPlaceSoftmax(AuxTensor *dst, AuxTensor *src, int axis) {
         }
       }
       for (int i = 0; i < src->shape[0]; ++i) {
-        sm += expf(*elementOf(src, i, j) - mx);
+        *elementOf(dst, i, j) = expf(*elementOf(src, i, j) - mx);
+        sm += *elementOf(dst, i, j);
       }
-      float mult = 0.0;
       for (int i = 0; i < src->shape[0]; ++i) {
-        *elementOf(dst, i, j) = expf(*elementOf(src, i, j) - mx) / sm;
+        *elementOf(dst, i, j) /= sm;
       }
     }
   } else if (axis == 1) {
@@ -161,13 +161,22 @@ void InPlaceSoftmax(AuxTensor *dst, AuxTensor *src, int axis) {
           mx = *elementOf(src, i, j);
         }
       }
-      float mult = 0.0;
       for (int j = 0; j < src->shape[1]; ++j) {
-        sm += expf(*elementOf(src, i, j) - mx);
+        *elementOf(dst, i, j) = expf(*elementOf(src, i, j) - mx);
+        sm += *elementOf(dst, i, j);
       }
       for (int j = 0; j < src->shape[1]; ++j) {
-        *elementOf(dst, i, j) = expf(*elementOf(src, i, j) - mx) / sm;
+        *elementOf(dst, i, j) /= sm;
       }
+    }
+  }
+}
+
+void InPlaceAllocateSlice(AuxTensor *dst, unsigned int *shape,
+                          unsigned int *start, AuxTensor *src) {
+  for (int i = 0; i < shape[0]; ++i) {
+    for (int j = 0; j < shape[1]; ++j) {
+      *elementOf(dst, i, j) += *elementOf(src, i + start[0], j + start[1]);
     }
   }
 }

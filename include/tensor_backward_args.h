@@ -20,14 +20,12 @@ typedef struct SumBackwardArgs {
   Tensor *arg;
   Tensor *__term__;
   int axis;
-  char padding[sizeof(Tensor *) - sizeof(int)];
 } SumBackwardArgs;
 
 typedef struct MeanBackwardArgs {
   Tensor *arg;
   Tensor *__term__;
   int axis;
-  char padding[sizeof(Tensor *) - sizeof(int)];
 } MeanBackwardArgs;
 
 typedef struct AffineBackwardArgs {
@@ -46,5 +44,11 @@ typedef struct SoftmaxBackwardArgs {
   Tensor *x;
   Tensor *__term__;
   int axis;
-  char padding[sizeof(Tensor *) - sizeof(int)];
 } SoftmaxBackwardArgs;
+
+typedef struct AllocateSliceBackwardArgs {
+    Tensor* src;
+    Tensor* __term__;
+    unsigned shape[2];
+    unsigned start[2];
+} AllocateSliceBackwardArgs;
