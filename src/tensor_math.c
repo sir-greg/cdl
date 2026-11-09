@@ -1,5 +1,7 @@
 #include <aux_tensor.h>
+#include <debug_utils.h>
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <tensor_backward_args.h>
@@ -120,7 +122,6 @@ void AffineBackward(Tensor *tensor) {
 
   InPlaceMultiply(GRAD_VIEW_OF_TENSOR(W), GRAD_VIEW_OF_TENSOR(tensor),
                   VIEW_OF_TENSOR_T(x));
-
   if (b)
     InPlaceAddition(GRAD_VIEW_OF_TENSOR(b), GRAD_VIEW_OF_TENSOR(tensor));
 }
@@ -176,14 +177,20 @@ void SoftmaxBackward(Tensor *tensor) {
 }
 
 void AllocateSliceBackward(Tensor *tensor) {
-    AllocateSliceBackwardArgs* args = (AllocateSliceBackwardArgs*)(tensor->backward_args);
-    Tensor* src = args->src;
-    unsigned shape[2];
-    unsigned start[2];
-    memcpy(shape, args->shape, sizeof(unsigned) * 2);
-    memcpy(start, args->start, sizeof(unsigned) * 2);
+  AllocateSliceBackwardArgs *args =
+      (AllocateSliceBackwardArgs *)(tensor->backward_args);
+  Tensor *src = args->src;
+  unsigned shape[2];
+  unsigned start[2];
+  memcpy(shape, args->shape, sizeof(unsigned) * 2);
+  memcpy(start, args->start, sizeof(unsigned) * 2);
 
-
+  memset(GRAD_VIEW_OF_TENSOR(src), 0, SizeofTensor(src));
+  for (unsigned i = 0; i < shape[0]; ++i) {
+    for (unsigned j = 0; j < shape[1]; ++j) {
+      *elementOf(GRAD_VIEW_OF_TENSOR(src), i + start[0], j + start[1]) = 1.0;
+    }
+  }
 }
 
 void InitFromTanh(Tensor *dst, Tensor *input) {

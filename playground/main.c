@@ -92,10 +92,10 @@ Tensor **Backward(Tensor *tensor, Tensor **rev_topsort, Tensor **all_tensors) {
 
 int main() {
   Tensor W1, b1, W2, x;
-  CreateTensor((int[]){2, 1}, (float[]){-2, 3}, &x);
-  CreateTensor((int[]){2, 2}, (float[]){-2, 3, 4, 5}, &W1);
-  CreateTensor((int[]){2, 1}, (float[]){-2, 3}, &b1);
-  CreateTensor((int[]){2, 2}, (float[]){-2, 3, 4, 5}, &W2);
+  CreateTensor((int[]){2, 1}, (float[]){-0.2, 0.3}, &x);
+  CreateTensor((int[]){2, 2}, (float[]){-0.2, 0.3, 0.4, 0.5}, &W1);
+  CreateTensor((int[]){2, 1}, (float[]){-0.2, 0.3}, &b1);
+  CreateTensor((int[]){2, 2}, (float[]){-0.2, 0.3, 0.4, 0.5}, &W2);
 
   Tensor z1;
   InitFromAffine(&z1, &W1, &x, &b1);
@@ -110,7 +110,7 @@ int main() {
   InitFromSoftmax(&L, &z2, 0);
 
   Tensor Loss;
-
+  InitFromAllocateSlice(&Loss, (unsigned[]){1, 1}, (unsigned[]){0, 0}, &L);
 
   printf("&x = %p\n", &x);
   printf("&W1 = %p\n", &W1);

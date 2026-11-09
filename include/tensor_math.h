@@ -4,25 +4,36 @@
 #include "tensor_basic.h"
 
 #define VIEW_OF_TENSOR(x)                                                      \
-  &(AuxTensor){.data = x->data, .shape = x->shape, .stride = x->stride}
+  &(AuxTensor){.data = (x)->data,                                              \
+               .shape = (unsigned[]){(x)->shape[0], (x)->shape[1]},            \
+               .stride = (unsigned[]){(x)->stride[0], (x)->stride[1]}}
 
 #define VIEW_OF_TENSOR_T(x)                                                    \
-  &(AuxTensor){.data = x->data,                                                \
-               .shape = x->shape,                                              \
-               .stride = (unsigned[]){x->stride[1], x->stride[0]}}
+  &(AuxTensor){.data = (x)->data,                                              \
+               .shape = (unsigned[]){(x)->shape[1], (x)->shape[0]},            \
+               .stride = (unsigned[]){(x)->stride[1], (x)->stride[0]}}
 
-#define SLICE_OF_TENSOR(x, shape, start)
-  &(AuxTensor){.data = x->data,
-               }
+#define SLICE_OF_TENSOR(x, shape, start)                                       \
+  &(AuxTensor){.data = (x)->data + start[0] * (x)->stride[0] +                 \
+                       start[1] * (x)->stride[1],                              \
+               .shape = (unsigned[]){shape[0], shape[1]},                      \
+               .stride = (unsigned[]){(x)->stride[0], (x)->stride[1]}}
+
+#define GRAD_SLICE_OF_TENSOR(x, shape, start)                                  \
+  &(AuxTensor){.data = (x)->grad + start[0] * (x)->stride[0] +                 \
+                       start[1] * (x)->stride[1],                              \
+               .shape = (unsigned[]){shape[0], shape[1]},                      \
+               .stride = (unsigned[]){(x)->stride[0], (x)->stride[1]}}
 
 #define GRAD_VIEW_OF_TENSOR(x)                                                 \
-  &(AuxTensor){.data = x->grad, .shape = x->shape, .stride = x->stride}
+  &(AuxTensor){.data = (x)->grad,                                              \
+               .shape = (unsigned[]){(x)->shape[0], (x)->shape[1]},            \
+               .stride = (unsigned[]){(x)->stride[0], (x)->stride[1]}}
 
 #define GRAD_VIEW_OF_TENSOR_T(x)                                               \
-  &(AuxTensor){.data = x->grad,                                                \
-               .shape = x->shape,                                              \
-               .stride = (unsigned[]){x->stride[1], x->stride[0]}}
-
+  &(AuxTensor){.data = (x)->grad,                                              \
+               .shape = (unsigned[]){(x)->shape[1], (x)->shape[0]},            \
+               .stride = (unsigned[]){(x)->stride[1], (x)->stride[0]}}
 
 void Tanh(Tensor *dst, Tensor *input);
 void Sum(Tensor *dst, Tensor *input, int axis);
@@ -40,7 +51,7 @@ void InitFromAffine(Tensor *dst, Tensor *W, Tensor *x, Tensor *b);
 void InitFromReLU(Tensor *dst, Tensor *x);
 void InitFromSoftmax(Tensor *dst, Tensor *input, int axis);
 void InitFromAllocateSlice(Tensor *dst, unsigned shape[2], unsigned start[2],
-                   Tensor *src);
+                           Tensor *src);
 
 void TanhBackward(Tensor *tensor);
 void SumBackward(Tensor *tensor);
