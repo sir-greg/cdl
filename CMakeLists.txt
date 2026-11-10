@@ -1,12 +1,12 @@
 
-cmake_minimum_required(VERSION 3.25)
+cmake_minimum_required(VERSION 4.2.0)
 
 project(cdl
     VERSION 0.1.0
-    LANGUAGES C
+    LANGUAGES C CXX
 )
 
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Werror -fsanitize=address")
+set(CMAKE_C_STANDARD 23)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -16,13 +16,32 @@ add_library(cdl
     src/tensor.c
     src/tensor_math.c
     src/aux_tensor.c
+    src/backward_pass.c
+    src/modules.c
+    src/rand.cpp
 )
 
+add_compile_options(-fsanitize=address)
+add_link_options(-fsanitize=address)
+
+target_link_libraries(cdl PUBLIC m)
 target_include_directories(cdl PUBLIC include)
 
 add_executable(mnist_test
     playground/mnist_test.c
 )
+add_executable(raw_tensor
+    playground/raw_tensor.c
+)
+
+add_executable(basic_module_api
+    playground/basic_module_api.c
+)
+
+add_executable(random_test
+    playground/random_test.c
+)
+
 
 include(CheckLanguage)
 check_language(CUDA)
@@ -35,10 +54,13 @@ if(CMAKE_CUDA_COMPILER)
     target_link_libraries(cdl PRIVATE CUDA::cudart)
 
     set_target_properties(cdl PROPERTIES
-        CUDA_ARCHITECTURES all 
+        CUDA_ARCHITECTURES all
     )
 else()
     message(STATUS "CUDA compiler not found. The project will build without CUDA support.")
 endif()
 
 target_link_libraries(mnist_test PUBLIC cdl m)
+target_link_libraries(raw_tensor PUBLIC cdl)
+target_link_libraries(basic_module_api PUBLIC cdl)
+target_link_libraries(random_test PUBLIC cdl)
