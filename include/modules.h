@@ -3,7 +3,7 @@
 
 struct Module;
 
-typedef Tensor *(*forward_fn)(struct Module *, Tensor *);
+typedef void (*forward_fn)(Tensor*, struct Module *, Tensor *);
 
 typedef struct Module {
   forward_fn forward;
@@ -29,5 +29,8 @@ typedef struct Sequential {
   Module module;
 } Sequential;
 
-void InitLinearModule(Tensor* W, Tensor* b, Module* module);
-void InitLinearModuleRand(Module* module, bool has_bias);
+void LinearForwardFunc(Tensor* dst, Module* module, Tensor* input);
+void InitLinearModule(Module* dst, Tensor* W, Tensor* b);
+void InitLinearModuleRand(Module* dst, unsigned w_shape[2], unsigned b_shape[2]);
+
+void InitTanhModule(Module* dst);

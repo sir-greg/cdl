@@ -7,3 +7,5 @@ float randn(float mean, float dev) {
   return std::normal_distribution<float>(mean, dev)(rng);
 }
 }
+
+

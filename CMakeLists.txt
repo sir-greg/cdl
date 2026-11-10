@@ -1,4 +1,3 @@
-
 cmake_minimum_required(VERSION 4.2.0)
 
 project(cdl
@@ -19,6 +18,7 @@ add_library(cdl
     src/backward_pass.c
     src/modules.c
     src/rand.cpp
+    src/rand.c
 )
 
 add_compile_options(-fsanitize=address)

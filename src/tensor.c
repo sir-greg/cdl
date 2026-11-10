@@ -5,7 +5,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <tensor.h>
-#include <tensor_math.h>
 
 void shapeOf(Tensor *tensor, unsigned shape[2]) {
   memcpy(shape, tensor->shape, 2 * sizeof(unsigned));
@@ -76,6 +75,30 @@ void ChangeViewAndStride(Tensor *tensor, unsigned shape[2],
   memcpy(tensor->stride, stride, sizeof(unsigned) * 2);
 }
 
+void RefTensor(Tensor *dst, Tensor *src) {
+  dst->data = src->data;
+  dst->grad = src->grad;
+  memcpy(dst->shape, src->shape, 2 * sizeof(unsigned));
+  memcpy(dst->stride, src->stride, 2 * sizeof(unsigned));
+
+  dst->backward = src->backward;
+  dst->backward_args = src->backward_args;
+  dst->no_grad = src->no_grad;
+}
+
+void InitFromChangeView(Tensor *dst, Tensor *tensor, unsigned shape[2]) {
+
+  RefTensor(dst, tensor);
+  ChangeView(dst, shape);
+}
+
+void InitFromChangeViewAndStride(Tensor *dst, Tensor *tensor, unsigned shape[2],
+                                 unsigned stride[2]) {
+
+  RefTensor(dst, tensor);
+  ChangeView(dst, shape, stride);
+}
+
 void CreateEmptyRow(int length, Tensor *dst) {
   CreateEmptyTensor((int[]){1, length}, dst);
 }
@@ -125,4 +148,3 @@ void FillGrad(Tensor *tensor, float value) {
     }
   }
 }
-

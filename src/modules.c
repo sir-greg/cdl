@@ -1,27 +1,43 @@
+#include "tensor_basic.h"
 #include <modules.h>
+#include <rand.h>
 #include <stdlib.h>
 
-Tensor *LinearForwardFunc(Module *module, Tensor *input) {
+void LinearForwardFunc(Tensor *dst, Module *module, Tensor *input) {
   LinearModule *lm = (LinearModule *)module;
-  Tensor *result = (Tensor *)malloc(sizeof(Tensor));
-  InitFromAffine(result, lm->W, input, lm->b);
-  return result;
+  Affine(dst, lm->W, input, lm->b);
 }
 
-void InitLinearModule(Tensor *W, Tensor *b, Module *module) {
-  LinearModule *linear_module = (LinearModule *)malloc(sizeof(LinearModule));
+void TanhForwardFunc(Tensor *dst) {
+  TanhModule* tm = 
+} 
+
+void InitLinearModule(Module *dst, Tensor *W, Tensor *b) {
+  LinearModule *linear_module = (LinearModule *)dst;
   linear_module->W = W;
   linear_module->b = b;
-  module = (Module *)linear_module;
-  module->forward = LinearForwardFunc;
-  module->backward = AffineBackward;
+  dst->forward = LinearForwardFunc;
+  dst->backward = AffineBackward;
 }
 
-void InitLinearModuleRand(Module *module, bool has_bias) {
-  LinearModule *linear_module = (LinearModule *)malloc(sizeof(LinearModule));
-  linear_module->W = (Tensor*)malloc(sizeof(Tensor));
+void InitLinearModuleRand(Module *dst, unsigned w_shape[2],
+                          unsigned b_shape[2]) {
+  LinearModule *linear_module = (LinearModule *)dst;
+
+  linear_module->W = (Tensor *)malloc(sizeof(Tensor));
+  randn_tensor(linear_module->W, w_shape, 0, 1);
+
   linear_module->b = NULL;
-  module = (Module *)linear_module;
-  module->forward = LinearForwardFunc;
-  module->backward = AffineBackward;
+  if (b_shape[0] > 0 && b_shape[1] > 0) {
+    randn_tensor(linear_module->b, b_shape, 0, 1);
+  }
+
+  dst = (Module *)linear_module;
+  dst->forward = LinearForwardFunc;
+  dst->backward = AffineBackward;
+}
+
+void InitTanhModule(Module *dst) {
+  TanhModule *tanh_module = (TanhModule *)dst;
+  dst->forward = TanhForwardFunc;
 }
