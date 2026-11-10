@@ -180,3 +180,11 @@ void InPlaceAllocateSlice(AuxTensor *dst, unsigned int *shape,
     }
   }
 }
+
+void AssignTensor(AuxTensor *dst, AuxTensor *src) {
+  for (unsigned i = 0; i < dst->shape[0]; ++i) {
+    for (unsigned j = 0; j < dst->shape[1]; ++j) {
+      *elementOf(dst, i, j) = *elementOf(src, i, j);
+    }
+  }
+}

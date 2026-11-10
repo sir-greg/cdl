@@ -30,3 +30,5 @@ void InPlaceAllocateSlice(AuxTensor *dst, unsigned shape[2], unsigned start[2],
 
 void InPlaceReLU(AuxTensor *dst, AuxTensor *src);
 void InPlaceSoftmax(AuxTensor *dst, AuxTensor *src, int axis);
+
+void AssignTensor(AuxTensor *dst, AuxTensor *src);

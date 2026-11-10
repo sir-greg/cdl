@@ -3,9 +3,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <tensor.h>
+#include <modules.h>
 
 void RunNN() {
-  
   Tensor W1, b1, W2, x;
   CreateTensor((int[]){2, 1}, (float[]){-0.2, 0.3}, &x);
   CreateTensor((int[]){2, 2}, (float[]){-0.2, 0.3, 0.4, 0.5}, &W1);
@@ -26,6 +26,18 @@ void RunNN() {
 
   Tensor Loss;
   InitFromAllocateSlice(&Loss, (unsigned[]){1, 1}, (unsigned[]){0, 0}, &L);
+
+  LinearModule lm1;
+  InitLinearModuleRandn((Module*)&lm1, &W1, &b1);
+  TanhModule tanhm;
+  InitTanhModule((Module*)&tanhm);
+  LinearModule lm2;
+  InitLinearModuleRandn((Module*)&lm2, &W2, NULL);
+  SoftmaxModule sm;
+  InitSoftmaxModule((Module*)&sm, 0);
+  Module* modules[] = {
+      (&LinearModule){.W = W1, .b = b1}
+  }
 
   printf("&x = %p\n", &x);
   printf("&W1 = %p\n", &W1);
