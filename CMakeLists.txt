@@ -12,6 +12,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 add_library(cdl
+    src/dataset.c
     src/tensor.c
     src/tensor_math.c
     src/aux_tensor.c
@@ -19,8 +20,8 @@ add_library(cdl
 
 target_include_directories(cdl PUBLIC include)
 
-add_executable(play
-    playground/main.c
+add_executable(mnist_test
+    playground/mnist_test.c
 )
 
 include(CheckLanguage)
@@ -40,4 +41,4 @@ else()
     message(STATUS "CUDA compiler not found. The project will build without CUDA support.")
 endif()
 
-target_link_libraries(play PUBLIC cdl m)
+target_link_libraries(mnist_test PUBLIC cdl m)
