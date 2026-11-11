@@ -1,3 +1,5 @@
+#include "aux_tensor.h"
+#include "tensor_math.h"
 #include <modules.h>
 #include <rand.h>
 #include <stdio.h>
@@ -105,6 +107,15 @@ void SequentialNonAllocForwardFunc(Tensor *dst, Module *module, Tensor *input) {
   AssignTensor(VIEW_OF_TENSOR(dst), VIEW_OF_TENSOR(input));
 }
 
+void MSELossForwardFunc(Tensor *dst, Module *module, Tensor *input) {
+  MSELossModule *mloss = (MSELossModule *)module;
+  Tensor *target = mloss->target;
+  AssignTensor(VIEW_OF_TENSOR(dst), VIEW_OF_TENSOR(input));
+  InPlaceSubtraction(VIEW_OF_TENSOR(dst), VIEW_OF_TENSOR(target));
+  InPlacePowerAssign(VIEW_OF_TENSOR(dst), CONST_SCALAR(2.0),
+                     VIEW_OF_TENSOR(dst));
+}
+
 void LinearGetParams(Module *module, Tensor **param_list, size_t *count) {
   if (!param_list) {
     *count += 2;
@@ -114,14 +125,6 @@ void LinearGetParams(Module *module, Tensor **param_list, size_t *count) {
     param_list[*count] = ((LinearModule *)module)->b;
     *count += 1;
   }
-}
-
-void TanhGetParams(Module *module, Tensor **param_list, size_t *count) {
-  // no op;
-}
-
-void SoftmaxGetParams(Module *module, Tensor **param_list, size_t *count) {
-  // no op
 }
 
 void SequentialNonAllocGetParams(Module *module, Tensor **param_list,
@@ -138,17 +141,16 @@ void LinearBackwardFunc(Module *module, Tensor *input, Tensor *output) {
   Tensor *W = lm->W;
   Tensor *b = lm->b;
 
-  InPlaceMultiply(GRAD_VIEW_OF_TENSOR(input), VIEW_OF_TENSOR_T(W),
-                  GRAD_VIEW_OF_TENSOR(output));
+  InPlaceMultiplyAdd(GRAD_VIEW_OF_TENSOR(input), VIEW_OF_TENSOR_T(W),
+                     GRAD_VIEW_OF_TENSOR(output));
 
-  InPlaceMultiply(GRAD_VIEW_OF_TENSOR(W), GRAD_VIEW_OF_TENSOR(output),
-                  VIEW_OF_TENSOR_T(input));
+  InPlaceMultiplyAdd(GRAD_VIEW_OF_TENSOR(W), GRAD_VIEW_OF_TENSOR(output),
+                     VIEW_OF_TENSOR_T(input));
   if (b)
     InPlaceAddition(GRAD_VIEW_OF_TENSOR(b), GRAD_VIEW_OF_TENSOR(output));
 }
 
 void TanhBackwardFunc(Module *module, Tensor *input, Tensor *output) {
-
   for (unsigned i = 0; i < input->shape[0]; ++i) {
     for (unsigned j = 0; j < input->shape[1]; ++j) {
       *elementOf(GRAD_VIEW_OF_TENSOR(input), i, j) +=
@@ -189,6 +191,23 @@ void SoftmaxBackwardFunc(Module *module, Tensor *input, Tensor *output) {
       }
     }
   }
+}
+
+struct _mseComputationArgs {
+  Tensor *input;
+  Tensor *target;
+};
+
+void _mseBackwardComputation(AuxTensor *dst, void *_args) {
+    struct _mseComputationArgs* mse_args = (struct _mseComputationArgs)_args;
+
+
+}
+
+void MSELossBackwardFunc(Module *module, Tensor *input, Tensor *output) {
+  MSELossModule *mse_module = (MSELossModule *)module;
+  Tensor *target = mse_module->target;
+  InPlaceAddition(GRAD_VIEW_OF_TENSOR(input), VIEW_OF_TENSOR(input))
 }
 
 void SequentialNonAllocBackwardFunc(Module *module, Tensor *input,
@@ -248,7 +267,7 @@ void InitTanhModule(Module *dst) {
   TanhModule *tanh_module = (TanhModule *)dst;
   dst->forward = TanhForwardFunc;
   dst->backward = TanhBackwardFunc;
-  dst->get_params = TanhGetParams;
+  dst->get_params = NULL; // tanh has no params to train
 }
 
 void InitSoftmaxModule(Module *dst, int axis) {
@@ -256,7 +275,7 @@ void InitSoftmaxModule(Module *dst, int axis) {
   softmax_module->axis = axis;
   dst->forward = SoftmaxForwardFunc;
   dst->backward = SoftmaxBackwardFunc;
-  dst->get_params = SoftmaxGetParams;
+  dst->get_params = NULL; // softmax has no params to train
 }
 
 void InitSequentialNonAllocModule(Module *dst, Module **module_list,

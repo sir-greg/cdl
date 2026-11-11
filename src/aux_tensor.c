@@ -80,7 +80,7 @@ void InPlaceSubtractionBroadcast(AuxTensor *dst, AuxTensor *add) {
   }
 }
 
-void InPlacePower(AuxTensor *dst, AuxTensor *power, AuxTensor *input) {
+void InPlacePowerAdd(AuxTensor *dst, AuxTensor *power, AuxTensor *input) {
   for (int i = 0; i < dst->shape[0]; ++i) {
     for (int j = 0; j < dst->shape[1]; ++j) {
       *elementOf(dst, i, j) +=
@@ -89,12 +89,33 @@ void InPlacePower(AuxTensor *dst, AuxTensor *power, AuxTensor *input) {
   }
 }
 
-void InPlaceMultiply(AuxTensor *dst, AuxTensor *firstAuxTensor,
-                     AuxTensor *secondAuxTensor) {
+void InPlacePowerAssign(AuxTensor *dst, AuxTensor *power, AuxTensor *input) {
+  for (int i = 0; i < dst->shape[0]; ++i) {
+    for (int j = 0; j < dst->shape[1]; ++j) {
+      *elementOf(dst, i, j) =
+          powf(*elementOf(input, i, j), *elementOf(power, 0, 0));
+    }
+  }
+}
+
+void InPlaceMultiplyAdd(AuxTensor *dst, AuxTensor *firstAuxTensor,
+                        AuxTensor *secondAuxTensor) {
   for (int i = 0; i < firstAuxTensor->shape[0]; ++i) {
     for (int j = 0; j < secondAuxTensor->shape[1]; ++j) {
       for (int k = 0; k < firstAuxTensor->shape[1]; ++k) {
         *elementOf(dst, i, j) += *elementOf(firstAuxTensor, i, k) *
+                                 *elementOf(secondAuxTensor, k, j);
+      }
+    }
+  }
+}
+
+void InPlaceMultiplyAssign(AuxTensor *dst, AuxTensor *firstAuxTensor,
+                           AuxTensor *secondAuxTensor) {
+  for (int i = 0; i < firstAuxTensor->shape[0]; ++i) {
+    for (int j = 0; j < secondAuxTensor->shape[1]; ++j) {
+      for (int k = 0; k < firstAuxTensor->shape[1]; ++k) {
+        *elementOf(dst, i, j) = *elementOf(firstAuxTensor, i, k) *
                                  *elementOf(secondAuxTensor, k, j);
       }
     }

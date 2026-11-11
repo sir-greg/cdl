@@ -37,20 +37,25 @@ typedef struct SequentialNonAllocModule {
   size_t module_count;
 } SequentialNonAllocModule;
 
+typedef struct MSELossModule {
+  Module module;
+  Tensor* target;
+} MSELossModule;
+
 void LinearForwardFunc(Tensor *dst, Module *module, Tensor *input);
 void TanhForwardFunc(Tensor *dst, Module *module, Tensor *input);
 void SoftmaxForwardFunc(Tensor *dst, Module *module, Tensor *input);
 void SequentialNonAllocForwardFunc(Tensor *dst, Module *module, Tensor *input);
+void MSELossForwardFunc(Tensor* dst, Module* module, Tensor *input);
 
 void LinearGetParams(Module *module, Tensor **param_list, size_t *count);
-void TanhGetParams(Module *module, Tensor **param_list, size_t *count);
-void SoftmaxGetParams(Module *module, Tensor **param_list, size_t *count);
 void SequentialNonAllocGetParams(Module *module, Tensor **param_list,
                                  size_t *count);
 
 void LinearBackwardFunc(Module *module, Tensor *input, Tensor *output);
 void TanhBackwardFunc(Module *module, Tensor *input, Tensor *output);
 void SoftmaxBackwardFunc(Module *module, Tensor *input, Tensor *output);
+void MSELossBackwardFunc(Module* module, Tensor* input, Tensor* output);
 void SequentialNonAllocBackwardFunc(Module *module, Tensor *input,
                                     Tensor *output);
 

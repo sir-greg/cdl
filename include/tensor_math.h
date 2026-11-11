@@ -35,6 +35,15 @@
                .shape = (unsigned[]){(x)->shape[1], (x)->shape[0]},            \
                .stride = (unsigned[]){(x)->stride[1], (x)->stride[0]}}
 
+#define CONST_TENSOR(height, width, data)                                      \
+  &(AuxTensor){.data = (float[])data,                                          \
+               .shape = (unsigned[]){height, width},                           \
+               .stride = (unsigned[]){width, 1}}
+
+#define CONST_ROW(width, data) CONST_TENSOR(1, width, data)
+#define CONST_COL(height, data) CONST_TENSOR(height, 1, data)
+#define CONST_SCALAR(value) CONST_TENSOR(1, 1, {value})
+
 void Tanh(Tensor *dst, Tensor *input);
 void Sum(Tensor *dst, Tensor *input, int axis);
 void Mean(Tensor *dst, Tensor *input, int axis);

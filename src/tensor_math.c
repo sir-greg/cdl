@@ -102,9 +102,7 @@ void MeanBackward(Tensor *tensor) {
 
 // W @ input + b
 void Affine(Tensor *dst, Tensor *W, Tensor *x, Tensor *b) {
-  Zerofy(VIEW_OF_TENSOR(dst));
-
-  InPlaceMultiply(VIEW_OF_TENSOR(dst), VIEW_OF_TENSOR(W), VIEW_OF_TENSOR(x));
+  InPlaceMultiplyAssign(VIEW_OF_TENSOR(dst), VIEW_OF_TENSOR(W), VIEW_OF_TENSOR(x));
   if (b) {
     InPlaceAddition(VIEW_OF_TENSOR(dst), VIEW_OF_TENSOR(b));
   }
@@ -117,10 +115,10 @@ void AffineBackward(Tensor *tensor) {
   Tensor *x = args->x;
   Tensor *b = args->b;
 
-  InPlaceMultiply(GRAD_VIEW_OF_TENSOR(x), VIEW_OF_TENSOR_T(W),
+  InPlaceMultiplyAdd(GRAD_VIEW_OF_TENSOR(x), VIEW_OF_TENSOR_T(W),
                   GRAD_VIEW_OF_TENSOR(tensor));
 
-  InPlaceMultiply(GRAD_VIEW_OF_TENSOR(W), GRAD_VIEW_OF_TENSOR(tensor),
+  InPlaceMultiplyAdd(GRAD_VIEW_OF_TENSOR(W), GRAD_VIEW_OF_TENSOR(tensor),
                   VIEW_OF_TENSOR_T(x));
   if (b)
     InPlaceAddition(GRAD_VIEW_OF_TENSOR(b), GRAD_VIEW_OF_TENSOR(tensor));
