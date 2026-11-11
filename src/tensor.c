@@ -96,7 +96,7 @@ void InitFromChangeViewAndStride(Tensor *dst, Tensor *tensor, unsigned shape[2],
                                  unsigned stride[2]) {
 
   RefTensor(dst, tensor);
-  ChangeView(dst, shape, stride);
+  ChangeViewAndStride(dst, shape, stride);
 }
 
 void CreateEmptyRow(int length, Tensor *dst) {

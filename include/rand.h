@@ -12,4 +12,5 @@ float randn(float mean, float dev);
 #endif
 
 void randn_arr(float* dst, unsigned count, float mean, float dev);
-void randn_tensor(Tensor* dst, unsigned* shape, float mean, float dev);
+void init_randn_tensor(Tensor* dst, unsigned* shape, float mean, float dev);
+void randn_tensor(Tensor* dst, float mean, float dev);

@@ -131,7 +131,8 @@ void SequentialNonAllocGetParams(Module *module, Tensor **param_list,
                                  size_t *count) {
   SequentialNonAllocModule *seq_m = (SequentialNonAllocModule *)module;
   for (Module **m = seq_m->module_list; *m; ++m) {
-    (*m)->get_params(*m, NULL, count);
+    if ((*m)->get_params)
+      (*m)->get_params(*m, NULL, count);
   }
 }
 
@@ -193,21 +194,18 @@ void SoftmaxBackwardFunc(Module *module, Tensor *input, Tensor *output) {
   }
 }
 
-struct _mseComputationArgs {
-  Tensor *input;
-  Tensor *target;
-};
-
-void _mseBackwardComputation(AuxTensor *dst, void *_args) {
-    struct _mseComputationArgs* mse_args = (struct _mseComputationArgs)_args;
-
-
-}
-
 void MSELossBackwardFunc(Module *module, Tensor *input, Tensor *output) {
   MSELossModule *mse_module = (MSELossModule *)module;
   Tensor *target = mse_module->target;
-  InPlaceAddition(GRAD_VIEW_OF_TENSOR(input), VIEW_OF_TENSOR(input))
+  for (unsigned i = 0; i < input->shape[0]; ++i) {
+    for (unsigned j = 0; j < input->shape[1]; ++j) {
+      *elementOf(GRAD_VIEW_OF_TENSOR(input), i, j) +=
+          2 *
+          (*elementOf(VIEW_OF_TENSOR(input), i, j) -
+           *elementOf(VIEW_OF_TENSOR(target), i, j)) *
+          *elementOf(GRAD_VIEW_OF_TENSOR(output), 0, 0);
+    }
+  }
 }
 
 void SequentialNonAllocBackwardFunc(Module *module, Tensor *input,
@@ -231,30 +229,30 @@ void InitLinearModule(Module *dst, Tensor *W, Tensor *b) {
   dst->get_params = LinearGetParams;
 }
 
-void InitLinearModuleRandn(Module *dst, Tensor *W, Tensor *b) {
+void AllocateLinearModuleRandn(Module *dst, Tensor *W, Tensor *b) {
   LinearModule *linear_module = (LinearModule *)dst;
   linear_module->W = W;
-  randn_tensor(linear_module->W, linear_module->W->shape, 0, 1);
+  init_randn_tensor(linear_module->W, linear_module->W->shape, 0, 1);
 
   linear_module->b = b;
   if (b != NULL) {
-    randn_tensor(linear_module->b, linear_module->b->shape, 0, 1);
+    init_randn_tensor(linear_module->b, linear_module->b->shape, 0, 1);
   }
   dst->forward = LinearForwardFunc;
   dst->backward = LinearBackwardFunc;
   dst->get_params = LinearGetParams;
 }
 
-void AllocateLinearModuleRand(Module *dst, unsigned w_shape[2],
-                              unsigned b_shape[2]) {
+void InitLinearModuleRandn(Module *dst, Tensor *W, Tensor *b) {
   LinearModule *linear_module = (LinearModule *)dst;
 
-  linear_module->W = (Tensor *)malloc(sizeof(Tensor));
-  randn_tensor(linear_module->W, w_shape, 0, 1);
+  linear_module->W = W;
+  randn_tensor(linear_module->W, 0, 1);
 
-  linear_module->b = NULL;
-  if (b_shape[0] > 0 && b_shape[1] > 0) {
-    randn_tensor(linear_module->b, b_shape, 0, 1);
+  linear_module->b = b;
+  if (b->shape[0] > 0 && b->shape[1] > 0) {
+    linear_module->b = b;
+    randn_tensor(linear_module->b, 0, 1);
   }
 
   dst = (Module *)linear_module;
@@ -287,4 +285,12 @@ void InitSequentialNonAllocModule(Module *dst, Module **module_list,
   dst->forward = SequentialNonAllocForwardFunc;
   dst->backward = SequentialNonAllocBackwardFunc;
   dst->get_params = SequentialNonAllocGetParams;
+}
+
+void InitMSEModule(Module *dst, Tensor *target) {
+  MSELossModule *mse_module = (MSELossModule *)dst;
+  mse_module->target = target;
+  dst->forward = MSELossForwardFunc;
+  dst->backward = MSELossBackwardFunc;
+  dst->get_params = NULL;
 }

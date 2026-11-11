@@ -9,6 +9,7 @@ set(CMAKE_C_STANDARD 23)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+set(CMAKE_BUILD_TYPE Debug)
 
 add_library(cdl
     src/dataset.c
@@ -27,9 +28,9 @@ add_link_options(-fsanitize=address)
 target_link_libraries(cdl PUBLIC m)
 target_include_directories(cdl PUBLIC include)
 
-add_executable(mnist_test
-    playground/mnist_test.c
-)
+# add_executable(mnist_test
+#     playground/mnist_test.c
+# )
 add_executable(raw_tensor
     playground/raw_tensor.c
 )
@@ -60,7 +61,7 @@ else()
     message(STATUS "CUDA compiler not found. The project will build without CUDA support.")
 endif()
 
-target_link_libraries(mnist_test PUBLIC cdl m)
+# target_link_libraries(mnist_test PUBLIC cdl m)
 target_link_libraries(raw_tensor PUBLIC cdl)
 target_link_libraries(basic_module_api PUBLIC cdl)
 target_link_libraries(random_test PUBLIC cdl)
