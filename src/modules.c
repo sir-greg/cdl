@@ -97,23 +97,25 @@ void SequentialNonAllocForwardFunc(Tensor *dst, Module *module, Tensor *input) {
   SequentialNonAllocModule *seq_m = (SequentialNonAllocModule *)module;
   Module **cur_module = seq_m->module_list;
   Tensor *output = seq_m->intermidiates;
-  size_t k = 0;
-  while (*cur_module) {
-    (*cur_module)->forward(seq_m->intermidiates + k, *cur_module, input);
-    input = seq_m->intermidiates + k;
-    ++cur_module;
-    ++k;
+  for (int i = 0; i < seq_m->module_count; ++i) {
+    (*(cur_module + i))
+        ->forward(seq_m->intermidiates + i, *(cur_module + i), input);
+    input = seq_m->intermidiates + i;
   }
-  AssignTensor(VIEW_OF_TENSOR(dst), VIEW_OF_TENSOR(input));
+  // dst unused, because it is supposed to be the last seq_m->intermidiates
 }
 
 void MSELossForwardFunc(Tensor *dst, Module *module, Tensor *input) {
   MSELossModule *mloss = (MSELossModule *)module;
   Tensor *target = mloss->target;
-  AssignTensor(VIEW_OF_TENSOR(dst), VIEW_OF_TENSOR(input));
-  InPlaceSubtraction(VIEW_OF_TENSOR(dst), VIEW_OF_TENSOR(target));
-  InPlacePowerAssign(VIEW_OF_TENSOR(dst), CONST_SCALAR(2.0),
-                     VIEW_OF_TENSOR(dst));
+  *elementOf(VIEW_OF_TENSOR(dst), 0, 0) = 0;
+  for (int i = 0; i < input->shape[0]; ++i) {
+    for (int j = 0; j < input->shape[1]; ++j) {
+      float diff = *elementOf(VIEW_OF_TENSOR(input), i, j) -
+                   *elementOf(VIEW_OF_TENSOR(target), i, j);
+      *elementOf(VIEW_OF_TENSOR(dst), 0, 0) += diff * diff;
+    }
+  }
 }
 
 void LinearGetParams(Module *module, Tensor **param_list, size_t *count) {
@@ -130,9 +132,10 @@ void LinearGetParams(Module *module, Tensor **param_list, size_t *count) {
 void SequentialNonAllocGetParams(Module *module, Tensor **param_list,
                                  size_t *count) {
   SequentialNonAllocModule *seq_m = (SequentialNonAllocModule *)module;
-  for (Module **m = seq_m->module_list; *m; ++m) {
-    if ((*m)->get_params)
-      (*m)->get_params(*m, NULL, count);
+  for (int i = 0; i < seq_m->module_count; ++i) {
+    Module *m = *(seq_m->module_list + i);
+    if (m->get_params)
+      m->get_params(m, NULL, count);
   }
 }
 
@@ -218,6 +221,7 @@ void SequentialNonAllocBackwardFunc(Module *module, Tensor *input,
                                      sm->intermidiates + k - 2,
                                      sm->intermidiates + k - 1);
   }
+  sm->module_list[0]->backward(sm->module_list[0], input, output);
 }
 
 void InitLinearModule(Module *dst, Tensor *W, Tensor *b) {

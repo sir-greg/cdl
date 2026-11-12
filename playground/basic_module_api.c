@@ -30,13 +30,34 @@ void RunNN() {
                        (Module *)&sm, (Module *)&mse};
   SequentialNonAllocModule seq_module;
   Tensor intermidiates[5];
-  CreateEmptyTensor((unsigned[2]){2, 1}, intermidiates);
-  CreateEmptyTensor((unsigned[2]){2, 1}, intermidiates + 1);
-  CreateEmptyTensor((unsigned[2]){2, 1}, intermidiates + 2);
-  CreateEmptyTensor((unsigned[2]){2, 1}, intermidiates + 3);
-  CreateEmptyTensor((unsigned[2]){1, 1}, intermidiates + 4);
+
+  CreateEmptyTensor((unsigned[2]){2, 1}, intermidiates); // z_0 = W_1 * x + b_1
+  CreateEmptyTensor((unsigned[2]){2, 1}, intermidiates + 1); // z_1 = tanh(z_0)
+  CreateEmptyTensor((unsigned[2]){2, 1}, intermidiates + 2); // z_2 = W_2 * z_1
+  CreateEmptyTensor((unsigned[2]){2, 1},
+                    intermidiates + 3); // z_3 = softmax(z_2, axis=0)
+  CreateEmptyTensor((unsigned[2]){1, 1},
+                    intermidiates + 4); // z_4 = sum(z_3 - (1, 1))**2
+
   InitSequentialNonAllocModule((Module *)&seq_module, modules, intermidiates,
                                5);
+  ((Module *)&seq_module)
+      ->forward(intermidiates + 4, (Module *)&seq_module, &x);
+
+  FillGrad(intermidiates + 4, 1);
+
+  ((Module *)&seq_module)
+      ->backward((Module *)&seq_module, &x, intermidiates + 4);
+
+  // print(&x);
+  // print(&W1);
+  // print(&b1);
+  // print(&W2);
+
+
+  for (int i = 0; i < 5; ++i) {
+    print(intermidiates + i);
+  }
 
   FreeTensor(&y);
   FreeTensor(&W1);

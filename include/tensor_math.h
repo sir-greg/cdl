@@ -35,8 +35,8 @@
                .shape = (unsigned[]){(x)->shape[1], (x)->shape[0]},            \
                .stride = (unsigned[]){(x)->stride[1], (x)->stride[0]}}
 
-#define CONST_TENSOR(height, width, x)                                      \
-  (&(AuxTensor){.data = x,                                                  \
+#define CONST_TENSOR(height, width, x)                                         \
+  (&(AuxTensor){.data = x,                                                     \
                 .shape = (unsigned[]){height, width},                          \
                 .stride = (unsigned[]){width, 1}})
 

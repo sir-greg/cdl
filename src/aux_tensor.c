@@ -114,8 +114,9 @@ void InPlaceMultiplyAssign(AuxTensor *dst, AuxTensor *firstAuxTensor,
                            AuxTensor *secondAuxTensor) {
   for (int i = 0; i < firstAuxTensor->shape[0]; ++i) {
     for (int j = 0; j < secondAuxTensor->shape[1]; ++j) {
+      *elementOf(dst, i, j) = 0;
       for (int k = 0; k < firstAuxTensor->shape[1]; ++k) {
-        *elementOf(dst, i, j) = *elementOf(firstAuxTensor, i, k) *
+        *elementOf(dst, i, j) += *elementOf(firstAuxTensor, i, k) *
                                  *elementOf(secondAuxTensor, k, j);
       }
     }
