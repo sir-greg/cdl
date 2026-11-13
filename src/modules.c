@@ -150,8 +150,9 @@ void LinearBackwardFunc(Module *module, Tensor *input, Tensor *output) {
 
   InPlaceMultiplyAdd(GRAD_VIEW_OF_TENSOR(W), GRAD_VIEW_OF_TENSOR(output),
                      VIEW_OF_TENSOR_T(input));
-  if (b)
+  if (b) {
     InPlaceAddition(GRAD_VIEW_OF_TENSOR(b), GRAD_VIEW_OF_TENSOR(output));
+  }
 }
 
 void TanhBackwardFunc(Module *module, Tensor *input, Tensor *output) {
@@ -221,7 +222,7 @@ void SequentialNonAllocBackwardFunc(Module *module, Tensor *input,
                                      sm->intermidiates + k - 2,
                                      sm->intermidiates + k - 1);
   }
-  sm->module_list[0]->backward(sm->module_list[0], input, output);
+  sm->module_list[0]->backward(sm->module_list[0], input, sm->intermidiates);
 }
 
 void InitLinearModule(Module *dst, Tensor *W, Tensor *b) {
