@@ -119,7 +119,7 @@ void CreateEmptyTensor(unsigned shape[2], Tensor *tensor) {
   tensor->backward = NULL;
   tensor->backward_args = NULL;
 
-  tensor->no_grad = false;
+  tensor->no_grad = true;
 }
 
 void CreateRow(int length, float *data, Tensor *dst) {
@@ -135,6 +135,11 @@ void CreateColumn(int length, float *data, Tensor *dst) {
 void CreateTensor(unsigned shape[2], float *data, Tensor *dst) {
   CreateEmptyTensor(shape, dst);
   memcpy(dst->data, data, shape[0] * shape[1] * sizeof(float));
+}
+
+void CreateOnes(unsigned int *shape, Tensor *dst) {
+    CreateEmptyTensor(shape);
+    for (int i = 0; i < )
 }
 
 float Item(Tensor *tensor) { return *tensor->data; }

@@ -1,4 +1,5 @@
 #include "tensor_basic.h"
+#include "tensor_math.h"
 #include <backward_pass.h>
 #include <modules.h>
 #include <stdio.h>
@@ -6,14 +7,17 @@
 #include <string.h>
 #include <tensor.h>
 
-struct NN {
-
-};
+struct NN {};
 
 void RunNN() {
   Tensor W1, b1, W2, x;
   Tensor y;
-  CreateTensor((unsigned[]){2, 1}, (float[]){1, 1}, &y);
+  CreateOnes((unsigned[]){128, 1}, (float[]){1, 1}, &y);
+  CreateTensor((unsigned[]){128, 1}, (float[]){, 0.3}, &x);
+
+  CreateEmptyTensor((unsigned[]){128, 128}, &W1);
+  CreateEmptyTensor((unsigned[]){128, 128}, &W2);
+  CreateEmptyTensor((unsigned[]){128, 1}, &b1);
 
   LinearModule lm1;
   AllocateLinearModuleRandn((Module *)&lm1, &W1, &b1);
@@ -26,6 +30,7 @@ void RunNN() {
   MSELossModule mse;
   InitMSEModule((Module *)&mse, &y);
 
+  Tensor *params[3] = {&W1, &b1, &W2};
   Module *modules[] = {(Module *)&lm1, (Module *)&tanhm, (Module *)&lm2,
                        (Module *)&sm, (Module *)&mse};
   SequentialNonAllocModule seq_module;
@@ -41,36 +46,36 @@ void RunNN() {
 
   InitSequentialNonAllocModule((Module *)&seq_module, modules, intermidiates,
                                5);
-  for (int i = 0; i < 4; ++i) {
+
+  float grad_step = 0.01;
+  for (int epoch = 0; epoch < 1000; ++epoch) {
+
+    for (int i = 0; i < 4; ++i) {
       ZeroGrad(intermidiates + i);
+    }
+    ZeroGrad(&W1);
+    ZeroGrad(&W2);
+    ZeroGrad(&x);
+    ZeroGrad(&b1);
+    FillGrad(intermidiates + 4, 1.0);
+
+    ((Module *)&seq_module)
+        ->forward(intermidiates + 4, (Module *)&seq_module, &x);
+
+    printf("epoch = %i, Loss = %f\n", epoch, Item(intermidiates + 4));
+
+    ((Module *)&seq_module)
+        ->backward((Module *)&seq_module, &x, intermidiates + 4);
+
+    for (int q = 0; q < 3; ++q) {
+      for (int i = 0; i < params[q]->shape[0]; ++i) {
+        for (int j = 0; j < params[q]->shape[1]; ++j) {
+          *elementOf(VIEW_OF_TENSOR(params[q]), i, j) -=
+              grad_step * *elementOf(GRAD_VIEW_OF_TENSOR(params[q]), i, j);
+        }
+      }
+    }
   }
-  ZeroGrad(&W1);
-  ZeroGrad(&W2);
-  ZeroGrad(&x);
-  ZeroGrad(&b1);
-  FillGrad(intermidiates + 4, 1.0);
-
-  ((Module *)&seq_module)
-      ->forward(intermidiates + 4, (Module *)&seq_module, &x);
-
-
-  ((Module *)&seq_module)
-      ->backward((Module *)&seq_module, &x, intermidiates + 4);
-
-  // print(&x);
-  // print(&W1);
-  // print(&b1);
-  // print(&W2);
-
-
-  for (int i = 0; i < 5; ++i) {
-    print(intermidiates + i);
-  }
-
-  print(&x);
-  print(&W1);
-  print(&b1);
-  print(&W2);
 
   FreeTensor(&y);
   FreeTensor(&W1);

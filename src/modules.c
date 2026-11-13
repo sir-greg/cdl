@@ -1,4 +1,5 @@
 #include "aux_tensor.h"
+#include "tensor_basic.h"
 #include "tensor_math.h"
 #include <modules.h>
 #include <rand.h>
@@ -237,11 +238,11 @@ void InitLinearModule(Module *dst, Tensor *W, Tensor *b) {
 void AllocateLinearModuleRandn(Module *dst, Tensor *W, Tensor *b) {
   LinearModule *linear_module = (LinearModule *)dst;
   linear_module->W = W;
-  init_randn_tensor(linear_module->W, linear_module->W->shape, 0, 1);
+  randn_tensor(linear_module->W, 0, 1);
 
   linear_module->b = b;
   if (b != NULL) {
-    init_randn_tensor(linear_module->b, linear_module->b->shape, 0, 1);
+    randn_tensor(linear_module->b, 0, 1);
   }
   dst->forward = LinearForwardFunc;
   dst->backward = LinearBackwardFunc;
