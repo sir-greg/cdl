@@ -69,4 +69,4 @@ void InitSequentialNonAllocModule(Module *dst, Module **module_list,
                                   Tensor *intermidiates, size_t module_count);
 void InitMSEModule(Module *dst, Tensor *target);
 
-void AllocateLinearModuleRand(Module *dst, Tensor *W, Tensor *b);
+void AllocateLinearModuleRandn(Module *dst, Tensor *W, Tensor *b);

@@ -6,21 +6,21 @@
 #include <string.h>
 #include <tensor.h>
 
+struct NN {
+
+};
+
 void RunNN() {
   Tensor W1, b1, W2, x;
   Tensor y;
-  CreateTensor((unsigned[]){2, 1}, (float[]){-0.2, 0.3}, &x);
-  CreateTensor((unsigned[]){2, 2}, (float[]){-0.2, 0.3, 0.4, 0.5}, &W1);
-  CreateTensor((unsigned[]){2, 1}, (float[]){-0.2, 0.3}, &b1);
-  CreateTensor((unsigned[]){2, 2}, (float[]){-0.2, 0.3, 0.4, 0.5}, &W2);
   CreateTensor((unsigned[]){2, 1}, (float[]){1, 1}, &y);
 
   LinearModule lm1;
-  InitLinearModule((Module *)&lm1, &W1, &b1);
+  AllocateLinearModuleRandn((Module *)&lm1, &W1, &b1);
   TanhModule tanhm;
   InitTanhModule((Module *)&tanhm);
   LinearModule lm2;
-  InitLinearModule((Module *)&lm2, &W2, NULL);
+  AllocateLinearModuleRandn((Module *)&lm2, &W2, NULL);
   SoftmaxModule sm;
   InitSoftmaxModule((Module *)&sm, 0);
   MSELossModule mse;
@@ -41,10 +41,18 @@ void RunNN() {
 
   InitSequentialNonAllocModule((Module *)&seq_module, modules, intermidiates,
                                5);
+  for (int i = 0; i < 4; ++i) {
+      ZeroGrad(intermidiates + i);
+  }
+  ZeroGrad(&W1);
+  ZeroGrad(&W2);
+  ZeroGrad(&x);
+  ZeroGrad(&b1);
+  FillGrad(intermidiates + 4, 1.0);
+
   ((Module *)&seq_module)
       ->forward(intermidiates + 4, (Module *)&seq_module, &x);
 
-  FillGrad(intermidiates + 4, 1);
 
   ((Module *)&seq_module)
       ->backward((Module *)&seq_module, &x, intermidiates + 4);
@@ -58,6 +66,11 @@ void RunNN() {
   for (int i = 0; i < 5; ++i) {
     print(intermidiates + i);
   }
+
+  print(&x);
+  print(&W1);
+  print(&b1);
+  print(&W2);
 
   FreeTensor(&y);
   FreeTensor(&W1);
