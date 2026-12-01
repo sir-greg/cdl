@@ -9,7 +9,7 @@
  */
 
 #pragma once
-#include <tensor_basic.h>
+#include <tensor.h>
 
 typedef struct TanhBackwardArgs {
   Tensor *arg;

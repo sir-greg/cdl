@@ -1,6 +1,6 @@
 #include <rand.h>
 #include <stdlib.h>
-#include <tensor_basic.h>
+#include <tensor.h>
 
 void randn_arr(float *dst, unsigned count, float mean, float dev) {
   for (unsigned i = 0; i < count; ++i) {

@@ -1,4 +1,4 @@
-#include "tensor_basic.h"
+#include <tensor.h>
 #include "tensor_math.h"
 #include <backward_pass.h>
 #include <modules.h>
@@ -7,17 +7,15 @@
 #include <string.h>
 #include <tensor.h>
 
-struct NN {};
-
 void RunNN() {
   Tensor W1, b1, W2, x;
   Tensor y;
-  CreateOnes((unsigned[]){128, 1}, (float[]){1, 1}, &y);
-  CreateTensor((unsigned[]){128, 1}, (float[]){, 0.3}, &x);
+  CreateOnes(&y, 2, (unsigned[]){128, 1});
+  CreateEmptyTensor(&x, 2, (unsigned[]){128, 1});
 
-  CreateEmptyTensor((unsigned[]){128, 128}, &W1);
-  CreateEmptyTensor((unsigned[]){128, 128}, &W2);
-  CreateEmptyTensor((unsigned[]){128, 1}, &b1);
+  CreateEmptyTensor(&W1, 2, (unsigned[]){128, 128});
+  CreateEmptyTensor(&W2, 2, (unsigned[]){128, 128});
+  CreateEmptyTensor(&b1, 2, (unsigned[]){128, 1});
 
   LinearModule lm1;
   AllocateLinearModuleRandn((Module *)&lm1, &W1, &b1);
@@ -36,13 +34,16 @@ void RunNN() {
   SequentialNonAllocModule seq_module;
   Tensor intermidiates[5];
 
-  CreateEmptyTensor((unsigned[2]){2, 1}, intermidiates); // z_0 = W_1 * x + b_1
-  CreateEmptyTensor((unsigned[2]){2, 1}, intermidiates + 1); // z_1 = tanh(z_0)
-  CreateEmptyTensor((unsigned[2]){2, 1}, intermidiates + 2); // z_2 = W_2 * z_1
-  CreateEmptyTensor((unsigned[2]){2, 1},
-                    intermidiates + 3); // z_3 = softmax(z_2, axis=0)
-  CreateEmptyTensor((unsigned[2]){1, 1},
-                    intermidiates + 4); // z_4 = sum(z_3 - (1, 1))**2
+  CreateEmptyTensor(intermidiates, 2,
+                    (unsigned[2]){2, 1}); // z_0 = W_1 * x + b_1
+  CreateEmptyTensor(intermidiates + 1, 2,
+                    (unsigned[2]){2, 1}); // z_1 = tanh(z_0)
+  CreateEmptyTensor(intermidiates + 2, 2,
+                    (unsigned[2]){2, 1}); // z_2 = W_2 * z_1
+  CreateEmptyTensor(intermidiates + 3, 2,
+                    (unsigned[2]){2, 1}); // z_3 = softmax(z_2, axis=0)
+  CreateEmptyTensor(intermidiates + 4, 2,
+                    (unsigned[2]){1, 1}); // z_4 = sum(z_3 - (1, 1))**2
 
   InitSequentialNonAllocModule((Module *)&seq_module, modules, intermidiates,
                                5);
@@ -68,12 +69,7 @@ void RunNN() {
         ->backward((Module *)&seq_module, &x, intermidiates + 4);
 
     for (int q = 0; q < 3; ++q) {
-      for (int i = 0; i < params[q]->shape[0]; ++i) {
-        for (int j = 0; j < params[q]->shape[1]; ++j) {
-          *elementOf(VIEW_OF_TENSOR(params[q]), i, j) -=
-              grad_step * *elementOf(GRAD_VIEW_OF_TENSOR(params[q]), i, j);
-        }
-      }
+      GradUpdate(params[q], grad_step);
     }
   }
 

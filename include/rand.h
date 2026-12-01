@@ -1,5 +1,5 @@
 #pragma once
-#include <tensor_basic.h>
+#include <tensor.h>
 
 #ifdef __cplusplus
 extern "C" {
