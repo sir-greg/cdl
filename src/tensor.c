@@ -1,28 +1,23 @@
 #include <aux_tensor.h>
 #include <debug_utils.h>
+#include <helpers.h>
 #include <stdlib.h>
 #include <string.h>
 #include <tensor.h>
 
-void shapeOf(Tensor *tensor, unsigned shape[MAX_TENSOR_DIMENSION]) {
-  memcpy(shape, tensor->shape, MAX_TENSOR_DIMENSION * sizeof(unsigned));
+void shapeOf(Tensor *tensor, size_t shape[MAX_TENSOR_DIMENSION]) {
+  memcpy(shape, tensor->shape, MAX_TENSOR_DIMENSION * sizeof(size_t));
 }
 
-void strideOf(Tensor *tensor, unsigned stride[MAX_TENSOR_DIMENSION]) {
-  memcpy(stride, tensor->stride, MAX_TENSOR_DIMENSION * sizeof(unsigned));
+void strideOf(Tensor *tensor, size_t stride[MAX_TENSOR_DIMENSION]) {
+  memcpy(stride, tensor->stride, MAX_TENSOR_DIMENSION * sizeof(size_t));
 }
 
-void print(Tensor *tensor) {}
-
-size_t LenofTensor(Tensor *tensor) {
-  size_t result = 1;
-  for (size_t i = 0; i < MAX_TENSOR_DIMENSION; ++i) {
-    result *= tensor->shape[i];
-  }
-  return result;
+size_t LenofTensor(const Tensor *tensor) {
+  return ArrayProduct(tensor->shape, MAX_TENSOR_DIMENSION);
 }
 
-size_t SizeofTensor(Tensor *tensor) {
+size_t SizeofTensor(const Tensor *tensor) {
   return LenofTensor(tensor) * sizeof(float);
 }
 
@@ -31,39 +26,24 @@ void FreeTensor(Tensor *tensor) {
   free(tensor->grad);
 }
 
-void EmptyLike(Tensor *dst, Tensor *src) {
-  memcpy(dst->shape, src->shape, sizeof(unsigned) * MAX_TENSOR_DIMENSION);
-  memcpy(dst->stride, src->stride, sizeof(unsigned) * MAX_TENSOR_DIMENSION);
+void EmptyLike(Tensor *dst, const Tensor *src) {
+  memcpy(dst->shape, src->shape, sizeof(size_t) * MAX_TENSOR_DIMENSION);
+  memcpy(dst->stride, src->stride, sizeof(size_t) * MAX_TENSOR_DIMENSION);
 
-  dst->data = (float *)malloc(SizeofTensor(dst));
-  dst->grad = (float *)malloc(SizeofTensor(dst));
-  memset(dst->grad, 0, SizeofTensor(dst));
-}
-
-void RefTensor(Tensor *dst, Tensor *src) {
-  dst->data = src->data;
-  dst->grad = src->grad;
-  memcpy(dst->shape, src->shape, MAX_TENSOR_DIMENSION * sizeof(unsigned));
-  memcpy(dst->stride, src->stride, MAX_TENSOR_DIMENSION * sizeof(unsigned));
+  const size_t sz = SizeofTensor(dst);
+  dst->data = malloc(sz);
+  dst->grad = malloc(sz);
 }
 
 void CreateEmptyTensor(Tensor *dst, size_t dim, size_t *shape) {
-  memcpy(dst->shape + MAX_TENSOR_DIMENSION - dim, shape,
-         sizeof(size_t) * MAX_TENSOR_DIMENSION);
+  FillSuffixDefaultOther(dst->shape, MAX_TENSOR_DIMENSION, shape, dim, 1);
 
-  for (size_t i = 0; i < MAX_TENSOR_DIMENSION - dim; ++i) {
-    dst->shape[i] = 1;
-  }
+  const size_t length = ArrayProduct(dst->shape, MAX_TENSOR_DIMENSION);
+  FillStrideByShape(dst->shape, MAX_TENSOR_DIMENSION, dst->stride);
 
-  size_t stride = 1;
-  for (size_t i = 0; i < MAX_TENSOR_DIMENSION; ++i) {
-    dst->stride[MAX_TENSOR_DIMENSION - i - 1] = stride;
-    stride *= dst->shape[MAX_TENSOR_DIMENSION - i - 1];
-  }
-
-  dst->data = (float *)malloc(SizeofTensor(dst));
-  dst->grad = (float *)malloc(SizeofTensor(dst));
-  memset(dst->grad, 0, SizeofTensor(dst));
+  const size_t sz = length * sizeof(float);
+  dst->data = malloc(sz);
+  dst->grad = malloc(sz);
 }
 
 void CreateTensor(Tensor *dst, size_t dim, size_t *shape, float *data) {
@@ -73,10 +53,7 @@ void CreateTensor(Tensor *dst, size_t dim, size_t *shape, float *data) {
 
 void CreateOnes(Tensor *dst, size_t dim, size_t *shape) {
   CreateEmptyTensor(dst, dim, shape);
-  const size_t length = LenofTensor(dst);
-  for (size_t i = 0; i < length; ++i) {
-    dst->data[i] = 1;
-  }
+  FloatFillWith(dst->data, LenofTensor(dst), 1);
 }
 
 void CreateZeros(Tensor *dst, size_t dim, size_t *shape) {
@@ -84,15 +61,16 @@ void CreateZeros(Tensor *dst, size_t dim, size_t *shape) {
   memset(dst->data, 0, SizeofTensor(dst));
 }
 
-float Item(Tensor *tensor) { return *tensor->data; }
+void FillWithData(Tensor *dst, float *data) {
+  memcpy(dst->data, data, SizeofTensor(dst));
+}
+
+float Item(const Tensor *tensor) { return *tensor->data; }
 
 void ZeroGrad(Tensor *tensor) { memset(tensor->grad, 0, SizeofTensor(tensor)); }
 
 void FillGrad(Tensor *tensor, float value) {
-  const size_t length = LenofTensor(tensor);
-  for (size_t i = 0; i < length; ++i) {
-    tensor->data[i] = value;
-  }
+  FloatFillWith(tensor->grad, LenofTensor(tensor), value);
 }
 
 void GradUpdate(Tensor *dst, float grad_step) {

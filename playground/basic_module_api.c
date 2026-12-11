@@ -1,4 +1,3 @@
-#include <tensor.h>
 #include "tensor_math.h"
 #include <backward_pass.h>
 #include <modules.h>
@@ -10,12 +9,13 @@
 void RunNN() {
   Tensor W1, b1, W2, x;
   Tensor y;
-  CreateOnes(&y, 2, (unsigned[]){128, 1});
-  CreateEmptyTensor(&x, 2, (unsigned[]){128, 1});
+  const size_t sz = 128;
+  CreateOnes(&y, 2, (size_t[]){sz, 1});
+  CreateEmptyTensor(&x, 2, (size_t[]){sz, 1});
 
-  CreateEmptyTensor(&W1, 2, (unsigned[]){128, 128});
-  CreateEmptyTensor(&W2, 2, (unsigned[]){128, 128});
-  CreateEmptyTensor(&b1, 2, (unsigned[]){128, 1});
+  CreateEmptyTensor(&W1, 2, (size_t[]){sz, sz});
+  CreateEmptyTensor(&W2, 2, (size_t[]){sz, sz});
+  CreateEmptyTensor(&b1, 2, (size_t[]){sz, 1});
 
   LinearModule lm1;
   AllocateLinearModuleRandn((Module *)&lm1, &W1, &b1);
@@ -35,21 +35,21 @@ void RunNN() {
   Tensor intermidiates[5];
 
   CreateEmptyTensor(intermidiates, 2,
-                    (unsigned[2]){2, 1}); // z_0 = W_1 * x + b_1
+                    (size_t[2]){sz, 1}); // z_0 = W_1 * x + b_1
   CreateEmptyTensor(intermidiates + 1, 2,
-                    (unsigned[2]){2, 1}); // z_1 = tanh(z_0)
+                    (size_t[2]){sz, 1}); // z_1 = tanh(z_0)
   CreateEmptyTensor(intermidiates + 2, 2,
-                    (unsigned[2]){2, 1}); // z_2 = W_2 * z_1
+                    (size_t[2]){sz, 1}); // z_2 = W_2 * z_1
   CreateEmptyTensor(intermidiates + 3, 2,
-                    (unsigned[2]){2, 1}); // z_3 = softmax(z_2, axis=0)
+                    (size_t[2]){sz, 1}); // z_3 = softmax(z_2, axis=0)
   CreateEmptyTensor(intermidiates + 4, 2,
-                    (unsigned[2]){1, 1}); // z_4 = sum(z_3 - (1, 1))**2
+                    (size_t[2]){1, 1}); // z_4 = sum(z_3 - (1, 1))**2
 
   InitSequentialNonAllocModule((Module *)&seq_module, modules, intermidiates,
                                5);
 
-  float grad_step = 0.01;
-  for (int epoch = 0; epoch < 1000; ++epoch) {
+  float grad_step = 0.1;
+  for (int epoch = 0; epoch < 10000; ++epoch) {
 
     for (int i = 0; i < 4; ++i) {
       ZeroGrad(intermidiates + i);
@@ -63,7 +63,9 @@ void RunNN() {
     ((Module *)&seq_module)
         ->forward(intermidiates + 4, (Module *)&seq_module, &x);
 
-    printf("epoch = %i, Loss = %f\n", epoch, Item(intermidiates + 4));
+    if (epoch % 100 == 0) {
+      printf("epoch = %i, Loss = %f\n", epoch, Item(intermidiates + 4));
+    }
 
     ((Module *)&seq_module)
         ->backward((Module *)&seq_module, &x, intermidiates + 4);
@@ -81,7 +83,6 @@ void RunNN() {
   for (int i = 0; i < 5; ++i) {
     FreeTensor(intermidiates + i);
   }
-  printf("YO");
 }
 
 int main() {

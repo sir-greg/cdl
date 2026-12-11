@@ -68,6 +68,6 @@ void InitSequentialNonAllocModule(Module *dst, Module **module_list,
                                   Tensor *intermidiates, size_t module_count);
 
 // allocates data for AuxTensor diff_aux_tensor on heap, cause needs it.
-void AllocateMSEModule(Module *dst, Tensor *target);
+void InitMSEModule(Module *dst, Tensor *target);
 
 void AllocateLinearModuleRandn(Module *dst, Tensor *W, Tensor *b);

@@ -4,8 +4,8 @@
 // void Tanh(Tensor *dst, Tensor *input);
 // void Sum(Tensor *dst, Tensor *input, int axis);
 // void Mean(Tensor *dst, Tensor *input, int axis);
-void Affine(Tensor *dst, Tensor *W, Tensor *x, Tensor *b);
-void ReLU(Tensor *dst, Tensor *x);
+// void Affine(Tensor *dst, Tensor *W, Tensor *x, Tensor *b);
+// void ReLU(Tensor *dst, Tensor *x);
 // void Softmax(Tensor *dst, Tensor *input, int axis);
 // void AllocateSlice(Tensor *dst, unsigned shape[2], unsigned start[2],
 //                    Tensor *src);
