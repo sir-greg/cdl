@@ -20,6 +20,9 @@ void FreeTensor(Tensor *tensor);
 void CreateTensor(Tensor *dst, size_t dim, size_t *shape, float *data);
 void CreateEmptyTensor(Tensor *dst, size_t dim, size_t *shape);
 
+void CreateRandTensor(Tensor* dst, size_t dim, size_t* shape, float mean, float dev);
+void InitRandTensor(Tensor* dst, float mean, float dev);
+
 void CreateZeros(Tensor *dst, size_t dim, size_t *shape);
 void CreateOnes(Tensor *dst, size_t dim, size_t *shape);
 void FillWithData(Tensor* dst, float* data);
@@ -30,3 +33,5 @@ void GradUpdate(Tensor *dst, float grad_step);
 float Item(const Tensor *tensor);
 void ZeroGrad(Tensor *tensor);
 void FillGrad(Tensor *tensor, float value);
+
+void SqueezeLastDimensions(Tensor* dst, size_t dim_count);

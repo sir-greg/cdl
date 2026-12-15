@@ -118,7 +118,7 @@
     size_t index[MAX_TENSOR_DIMENSION];                                        \
     memset(index, 0, sizeof(size_t) * MAX_TENSOR_DIMENSION);                   \
                                                                                \
-    const size_t length = LenofRefAuxTensor(dst);                              \
+    const size_t length = LenofRefAuxTensor(dst) / dst->shape[axis];           \
                                                                                \
     RefAuxTensor dst_subiter;                                                  \
     RefAuxTensor src_subiter;                                                  \
@@ -171,6 +171,17 @@ void MSESameShapeAssign(RefAuxTensor *dst, const RefAuxTensor *input,
     float value = (input->data[i] - target->data[i]);
     dst->data[0] += value * value;
   }
+  dst->data[0] /= length;
+}
+
+void CESameShapeAssign(RefAuxTensor *dst, const RefAuxTensor *input,
+                       const RefAuxTensor *target) {
+  const size_t length = LenofRefAuxTensor(input);
+  dst->data[0] = 0;
+  for (int i = 0; i < length; ++i) {
+    dst->data[0] += -target->data[i] * logf(input->data[i]);
+  }
+  dst->data[0] /= length;
 }
 
 void PowerSameShapeAdd(RefAuxTensor *dst, const RefAuxTensor *power,
@@ -240,7 +251,7 @@ SAME_SHAPE_FUNCTION(TanhAssign, =, tanh)
 
 void AffineSimpleAdd(RefAuxTensor *dst, const RefAuxTensor *src,
                      const RefAuxTensor *W, const RefAuxTensor *b) {
-  MultiplySimpleAdd(dst, src, W);
+  MultiplySimpleAdd(dst, W, src);
   if (b != NULL) {
     AddSameShape(dst, b);
   }
@@ -248,7 +259,7 @@ void AffineSimpleAdd(RefAuxTensor *dst, const RefAuxTensor *src,
 
 void AffineSimpleAssign(RefAuxTensor *dst, const RefAuxTensor *src,
                         const RefAuxTensor *W, const RefAuxTensor *b) {
-  MultiplySimpleAssign(dst, src, W);
+  MultiplySimpleAssign(dst, W, src);
   if (b != NULL) {
     AddSameShape(dst, b);
   }
@@ -256,7 +267,7 @@ void AffineSimpleAssign(RefAuxTensor *dst, const RefAuxTensor *src,
 
 void AffineBroadcastAdd(RefAuxTensor *dst, const RefAuxTensor *src,
                         const RefAuxTensor *W, const RefAuxTensor *b) {
-  MultiplyBroadcastAdd(dst, src, W);
+  MultiplyBroadcastAdd(dst, W, src);
   if (b != NULL) {
     AddBroadcast(dst, b);
   }
@@ -264,7 +275,7 @@ void AffineBroadcastAdd(RefAuxTensor *dst, const RefAuxTensor *src,
 
 void AffineBroadcastAssign(RefAuxTensor *dst, const RefAuxTensor *src,
                            const RefAuxTensor *W, const RefAuxTensor *b) {
-  MultiplyBroadcastAssign(dst, src, W);
+  MultiplyBroadcastAssign(dst, W, src);
   if (b != NULL) {
     AddBroadcast(dst, b);
   }
@@ -322,7 +333,8 @@ static inline void _softmax_axis_op(RefAuxTensor *dst_iter,
     MOVE_ALONG(src_subiter, axis);
   }
 
-  RESET_AUX_TENSOR(src_subiter, src_iter);
+  src_subiter->data = src_iter->data;
+
   float sm = 0;
 
   for (size_t j = 0; j < src_iter->shape[axis]; ++j) {
@@ -332,7 +344,7 @@ static inline void _softmax_axis_op(RefAuxTensor *dst_iter,
     MOVE_ALONG(dst_subiter, axis);
   }
 
-  RESET_AUX_TENSOR(dst_subiter, dst_iter);
+  dst_subiter->data = dst_iter->data;
 
   for (size_t j = 0; j < src_iter->shape[axis]; ++j) {
     *dst_subiter->data /= sm;

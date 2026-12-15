@@ -1,6 +1,9 @@
+#include "rand.h"
 #include <aux_tensor.h>
 #include <debug_utils.h>
 #include <helpers.h>
+#include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <tensor.h>
@@ -38,12 +41,23 @@ void EmptyLike(Tensor *dst, const Tensor *src) {
 void CreateEmptyTensor(Tensor *dst, size_t dim, size_t *shape) {
   FillSuffixDefaultOther(dst->shape, MAX_TENSOR_DIMENSION, shape, dim, 1);
 
-  const size_t length = ArrayProduct(dst->shape, MAX_TENSOR_DIMENSION);
+  const size_t length =
+      ArrayProduct(dst->shape + MAX_TENSOR_DIMENSION - dim, dim);
   FillStrideByShape(dst->shape, MAX_TENSOR_DIMENSION, dst->stride);
 
   const size_t sz = length * sizeof(float);
   dst->data = malloc(sz);
   dst->grad = malloc(sz);
+}
+
+void CreateRandTensor(Tensor *dst, size_t dim, size_t *shape, float mean,
+                      float dev) {
+  CreateEmptyTensor(dst, dim, shape);
+  InitRandTensor(dst, mean, dev);
+}
+
+void InitRandTensor(Tensor *dst, float mean, float dev) {
+  randn_tensor(dst, mean, dev);
 }
 
 void CreateTensor(Tensor *dst, size_t dim, size_t *shape, float *data) {
@@ -57,8 +71,13 @@ void CreateOnes(Tensor *dst, size_t dim, size_t *shape) {
 }
 
 void CreateZeros(Tensor *dst, size_t dim, size_t *shape) {
-  CreateEmptyTensor(dst, dim, shape);
-  memset(dst->data, 0, SizeofTensor(dst));
+  FillSuffixDefaultOther(dst->shape, MAX_TENSOR_DIMENSION, shape, dim, 1);
+
+  const size_t length = ArrayProduct(dst->shape, MAX_TENSOR_DIMENSION);
+  FillStrideByShape(dst->shape, MAX_TENSOR_DIMENSION, dst->stride);
+
+  dst->data = calloc(length, sizeof(float));
+  dst->grad = calloc(length, sizeof(float));
 }
 
 void FillWithData(Tensor *dst, float *data) {
@@ -78,4 +97,14 @@ void GradUpdate(Tensor *dst, float grad_step) {
   for (size_t i = 0; i < length; ++i) {
     dst->data[i] -= grad_step * dst->grad[i];
   }
+}
+
+void SqueezeLastDimensions(Tensor *dst, size_t dim_count) {
+  size_t total_shape = 1;
+  for (size_t i = 0; i < dim_count; ++i) {
+    total_shape *= dst->shape[MAX_TENSOR_DIMENSION - i - 1];
+    dst->shape[MAX_TENSOR_DIMENSION - i - 1] = 1;
+    dst->stride[MAX_TENSOR_DIMENSION - i - 1] = 1;
+  }
+  dst->shape[MAX_TENSOR_DIMENSION - dim_count] = total_shape;
 }

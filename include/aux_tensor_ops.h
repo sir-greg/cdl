@@ -15,6 +15,8 @@ void PowerSameShapeAssign(RefAuxTensor *dst, const RefAuxTensor *power,
 
 void MSESameShapeAssign(RefAuxTensor *dst, const RefAuxTensor *input,
                         const RefAuxTensor *target);
+void CESameShapeAssign(RefAuxTensor* dst, const RefAuxTensor* input,
+        const RefAuxTensor* target);
 
 void AssignScalar(RefAuxTensor *dst, const RefAuxTensor *other);
 void AddScalar(RefAuxTensor *dst, const RefAuxTensor *other);

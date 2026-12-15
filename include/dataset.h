@@ -32,5 +32,7 @@ typedef struct IDXdata {
   char *data;
 } IDXdata;
 
-int ReadIDX(const char *path, struct IDXdata *);
-int ReadMNIST(const char* images_path, const char* labels_path, struct Dataset*);
+void PrintIDXdata(IDXdata* data);
+void FreeIDXdata(IDXdata* data);
+
+int ReadIDX(const char *path, IDXdata *);

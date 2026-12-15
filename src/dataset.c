@@ -55,16 +55,38 @@ int ReadIDX(const char *path, struct IDXdata *data) {
   return 0;
 }
 
-int ReadMNIST(const char *images_path, const char *labels_path,
-              struct Dataset *dataset) {
-  IDXdata idx_images;
-  IDXdata idx_labels;
-  if (ReadIDX(images_path, &idx_images) == -1) {
-    return -1;
+void PrintIDXdata(IDXdata *data) {
+  switch (data->type) {
+  case UBYTE:
+    printf("Type: UByte\n");
+    break;
+  case SBYTE:
+    printf("Type: SByte\n");
+    break;
+  case SHORT:
+    printf("Type: short\n");
+    break;
+  case INT:
+    printf("Type: int\n");
+    break;
+  case FLOAT:
+    printf("Type: float\n");
+    break;
+  case DOUBLE:
+    printf("Type: double\n");
+    break;
   }
-
-  if (ReadIDX(labels_path, &idx_labels) == -1) {
-    return -1;
+  printf("Dimensions: ");
+  for (size_t i = 0; i < data->dim_count; ++i) {
+    if (i + 1 == data->dim_count) {
+      printf("%u\n", data->dims[i]);
+    } else {
+      printf("%u, ", data->dims[i]);
+    }
   }
+}
 
+void FreeIDXdata(IDXdata* data) {
+    free(data->dims);
+    free(data->data);
 }

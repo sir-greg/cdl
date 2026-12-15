@@ -37,9 +37,13 @@ add_link_options(-fsanitize=address)
 target_link_libraries(cdl PUBLIC m)
 target_include_directories(cdl PUBLIC include)
 
-# add_executable(mnist_test
-#     playground/mnist_test.c
-# )
+add_executable(mnist_model
+    playground/mnist_model.c
+)
+
+add_executable(linear_model
+    playground/linear_model.c
+)
 
 add_executable(basic_module_api
     playground/basic_module_api.c
@@ -71,6 +75,7 @@ else()
     message(STATUS "CUDA compiler not found. The project will build without CUDA support.")
 endif()
 
-# target_link_libraries(mnist_test PUBLIC cdl m)
+target_link_libraries(mnist_model PUBLIC cdl)
 target_link_libraries(basic_module_api PUBLIC cdl)
 target_link_libraries(random_test PUBLIC cdl)
+target_link_libraries(linear_model PUBLIC cdl)

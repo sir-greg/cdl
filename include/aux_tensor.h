@@ -118,11 +118,6 @@
 #define REF_SLICE_GRAD_TENSOR(dst, src, shape, start)                          \
   __REF_SLICE_OF_TENSOR(grad, dst, src, shape, start)
 
-#define RESET_AUX_TENSOR(dst, src)                                             \
-  do {                                                                         \
-    memcpy((dst)->shape, (src)->shape, sizeof(size_t) * MAX_TENSOR_DIMENSION); \
-  } while (0);
-
 #define MOVE_ALONG(iter, axis)                                                 \
   do {                                                                         \
     (iter)->data += (iter)->stride[axis];                                      \
